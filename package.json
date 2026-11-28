@@ -1,0 +1,11 @@
+{
+  "name": "query-coach",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^2.32.0"
+  }
+}
