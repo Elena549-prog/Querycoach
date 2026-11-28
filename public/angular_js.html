@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en" ng-app="queryCoach">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f7fb" />
+    <meta name="description" content="Turn plain-language questions into explainable BigQuery SQL drafts using Gemini on Google Cloud." />
+    <title>Query Coach — BigQuery SQL drafts</title>
+    <style>
+:root {
+  color-scheme: light;
+  --ink: #182746;
+  --muted: #52627d;
+  --soft-muted: #5b6a82;
+  --line: #d8e0ec;
+  --surface: #ffffff;
+  --canvas: #f4f6fb;
+  --accent: #3155d9;
+  --accent-dark: #2544bd;
+  --accent-soft: #edf1ff;
+  --danger: #a33e3e;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+button, textarea { font: inherit; }
+button:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid #8bb7ff; outline-offset: 3px; }
+
+.page-shell { max-width: 1180px; margin: 0 auto; padding: 0 38px 36px; }
+.topbar { height: 78px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -.03em; }
+.brand-mark { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 9px 9px 9px 3px; background: var(--accent); color: white; font-weight: 700; font-size: 16px; }
+.topbar-note { display: inline-flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
+.status-dot { display: inline-block; width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #43a47e; }
+
+.intro { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; margin: 30px 0 14px; padding: 40px; border-radius: 14px; background: #3155d9; color: #ffffff; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { margin-bottom: 16px; font-size: clamp(36px, 5vw, 56px); line-height: 1.06; letter-spacing: -.035em; font-weight: 650; }
+.intro h1 { color: #ffffff; }
+.intro h1 span { color: #ffde82; }
+.intro-text { max-width: 580px; margin-bottom: 0; color: #f1f4ff; font-size: 16px; line-height: 1.65; }
+.scope-note { margin: 0 0 20px; padding: 12px 16px; border: 1px solid #f0d990; border-radius: 8px; background: #fff5d6; color: #514620; font-size: 12px; line-height: 1.55; }
+.scope-note p { margin: 0; }
+.scope-note strong { margin-right: 9px; color: #382d0e; font-size: 12px; }
+
+.workspace-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, .85fr); gap: 18px; align-items: stretch; }
+.panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 2px 8px rgb(23 42 69 / 3%); }
+.question-panel, .schema-panel { min-height: 354px; padding: 25px 27px; }
+.question-panel { border-color: #d4ddec; }
+.schema-panel { border-color: #b9e0d4; background: #e9f7f2; }
+.panel-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+h2 { margin-bottom: 0; font-size: 19px; line-height: 1.3; letter-spacing: -.025em; font-weight: 600; }
+
+form { margin-top: 26px; }
+label { display: block; margin-bottom: 9px; color: #33445b; font-size: 13px; font-weight: 600; }
+textarea { display: block; width: 100%; min-height: 112px; resize: vertical; padding: 13px 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fcfdff; color: var(--ink); font-size: 14px; line-height: 1.5; transition: border-color .15s ease, box-shadow .15s ease, background .15s ease; }
+textarea::placeholder { color: #64728a; opacity: 1; }
+textarea:focus { border-color: var(--accent); outline: 0; background: white; box-shadow: 0 0 0 3px rgb(40 102 204 / 12%); }
+textarea:disabled { opacity: .65; }
+.form-meta { display: flex; justify-content: space-between; margin-top: 7px; color: var(--soft-muted); font-size: 11px; }
+.example-prompts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 17px; }
+.prompt-chip { padding: 6px 10px; border: 1px solid #dce2fa; border-radius: 99px; background: #f7f8ff; color: #495bb8; cursor: pointer; font-size: 11px; transition: border-color .15s ease, color .15s ease, background .15s ease; }
+.prompt-chip:hover:not(:disabled) { border-color: #a9c5ee; background: var(--accent-soft); color: var(--accent-dark); }
+.prompt-chip:disabled { cursor: wait; }
+.submit-button { display: flex; min-height: 44px; align-items: center; justify-content: center; width: 100%; margin-top: 19px; padding: 10px 16px; border: 0; border-radius: 7px; background: var(--accent); color: white; cursor: pointer; font-size: 13px; font-weight: 600; transition: background .15s ease, transform .15s ease; }
+.submit-button:hover:not(:disabled) { transform: translateY(-1px); background: var(--accent-dark); }
+.submit-button:disabled { background: #d5deeb; color: #34445d; cursor: not-allowed; }
+.submit-button:disabled .spinner { border-color: rgb(52 68 93 / 30%); border-top-color: #34445d; }
+.loading-label { display: inline-flex; align-items: center; gap: 9px; }
+.spinner { width: 14px; height: 14px; border: 2px solid rgb(255 255 255 / 40%); border-top-color: white; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.table-name { display: flex; align-items: center; gap: 9px; margin-top: 25px; padding: 11px 12px; border: 1px solid #ccebe2; border-radius: 7px; background: #e9faf5; }
+.table-name code, .column-list code, .schema-footnote code { color: #334b6c; font-family: var(--mono); font-size: 11px; }
+.table-dot { width: 7px; height: 7px; border-radius: 2px; background: #1da47d; }
+.schema-caption { margin: 12px 0 12px; color: var(--muted); font-size: 11px; }
+.column-list { margin: 0; padding: 0; list-style: none; }
+.column-list li { display: flex; justify-content: space-between; align-items: center; padding: 8px 1px; border-bottom: 1px solid #eef1f5; }
+.column-list li:last-child { border-bottom: 0; }
+.column-list li span { padding: 2px 6px; border-radius: 4px; background: #e8f1ff; color: #4b6aa5; font-family: var(--mono); font-size: 9px; letter-spacing: .04em; }
+.column-list li:nth-child(2) span { background: #fff2d5; color: #986d14; }
+.column-list li:nth-child(3) span { background: #ffe8e2; color: #a94d3c; }
+.column-list li:nth-child(4) span { background: #e8f7ee; color: #397753; }
+.schema-footnote { margin: 14px 0 0; color: var(--soft-muted); font-size: 10px; }
+
+.result-panel { margin-top: 18px; min-height: 210px; padding: 24px 27px; }
+.result-heading { align-items: center; }
+.mode-badge { padding: 5px 9px; border: 1px solid #d8e7ff; border-radius: 99px; background: #f3f7ff; color: #4d6f9e; font-size: 10px; font-weight: 600; }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 125px; color: var(--soft-muted); text-align: center; }
+.empty-state p { margin-bottom: 2px; color: #50627a; font-size: 13px; font-weight: 600; }
+.empty-state span:last-child { font-size: 11px; }
+.error-state { margin-top: 22px; padding: 14px 16px; border: 1px solid #f0d5d5; border-radius: 8px; background: #fff8f8; color: var(--danger); font-size: 13px; }
+.error-state p { margin: 4px 0 0; color: #7c5656; font-size: 12px; }
+.draft-content { margin-top: 22px; }
+.sql-label { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; color: #557269; font-size: 11px; font-weight: 600; }
+pre { overflow-x: auto; margin: 0; padding: 17px 18px; border: 1px solid #263b56; border-radius: 8px; background: #14243a; color: #dce9f7; font-family: var(--mono); font-size: 12px; line-height: 1.7; tab-size: 2; white-space: pre-wrap; }
+pre code { font: inherit; }
+.explanation-block { margin-top: 21px; }
+.explanation-block h3 { margin-bottom: 5px; color: #50627a; font-size: 12px; font-weight: 700; }
+.explanation-block p { max-width: 75ch; margin-bottom: 0; color: #526176; font-size: 13px; line-height: 1.65; }
+.execution-note { display: flex; gap: 7px; align-items: flex-start; margin: 19px 0 0; padding-top: 13px; border-top: 1px solid #edf0f4; color: #5b6a82; font-size: 11px; }
+.execution-note strong { color: #33445e; }
+.page-footer { display: flex; justify-content: space-between; gap: 12px; padding: 20px 2px 0; color: #8a97a9; font-size: 10px; }
+.footer-separator { padding: 0 5px; color: #b0bac7; }
+
+@media (max-width: 760px) {
+  .page-shell { padding: 0 20px 26px; }
+  .topbar { height: 66px; }
+  .intro { grid-template-columns: 1fr; gap: 22px; padding: 32px 25px; }
+  h1 { font-size: clamp(37px, 9vw, 50px); }
+  .scope-note { max-width: 480px; }
+  .workspace-grid { grid-template-columns: 1fr; }
+  .question-panel, .schema-panel { min-height: 0; padding: 22px; }
+  .schema-panel { order: 2; }
+  .result-panel { padding: 22px; }
+}
+
+@media (max-width: 420px) {
+  .page-shell { padding-right: 15px; padding-left: 15px; }
+  .topbar-note { font-size: 11px; }
+  .intro { padding: 28px 20px; }
+  .example-prompts { gap: 6px; }
+  .prompt-chip { font-size: 10px; }
+  .page-footer { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+    </style>
+  </head>
+  <body ng-controller="CoachController as vm">
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Query Coach home">
+          <span class="brand-mark" aria-hidden="true">Q</span>
+          <span>Query Coach</span>
+        </a>
+        <span class="topbar-note"><span class="status-dot"></span> Learning project</span>
+      </header>
+
+      <main>
+        <section class="intro" aria-labelledby="page-title">
+          <div class="intro-copy">
+            <h1 id="page-title">Your question,<br /><span>translated into SQL.</span></h1>
+            <p class="intro-text">Explore a sample shop dataset with a little help from Gemini. Get a query draft and a clear explanation of how it works.</p>
+          </div>
+        </section>
+
+        <aside class="scope-note" aria-label="Project scope">
+          <p><strong>Sample data only</strong> Query Coach drafts SQL; it does not connect to a live dataset or run queries.</p>
+        </aside>
+
+        <div class="workspace-grid">
+          <section class="panel question-panel" aria-labelledby="question-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="question-title">What do you want to learn?</h2>
+              </div>
+            </div>
+
+            <form ng-submit="vm.submitQuestion()">
+              <label for="question">Describe the data question in your own words</label>
+              <textarea
+                id="question"
+                name="question"
+                rows="4"
+                maxlength="1000"
+                placeholder="For example: Which products brought in the most revenue?"
+                ng-model="vm.question"
+                ng-disabled="vm.isLoading"
+                required
+              ></textarea>
+              <div class="form-meta"><span>Try a prompt or write your own.</span><span>{{ (vm.question || '').length }} / 1000</span></div>
+
+              <div class="example-prompts" aria-label="Example questions">
+                <button class="prompt-chip" type="button" ng-click="vm.useExample('Which products brought in the most revenue?')" ng-disabled="vm.isLoading">Top revenue</button>
+                <button class="prompt-chip" type="button" ng-click="vm.useExample('How many items were sold for each product?')" ng-disabled="vm.isLoading">Items by product</button>
+                <button class="prompt-chip" type="button" ng-click="vm.useExample('Show total sales by order date.')" ng-disabled="vm.isLoading">Sales by date</button>
+              </div>
+
+              <button class="submit-button" type="submit" ng-disabled="vm.isLoading || !vm.question.trim()">
+                <span ng-if="!vm.isLoading">Draft a SQL query</span>
+                <span ng-if="vm.isLoading" class="loading-label"><span class="spinner" aria-hidden="true"></span> Asking Gemini…</span>
+              </button>
+            </form>
+          </section>
+
+          <aside class="panel schema-panel" aria-labelledby="schema-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="schema-title">Sample shop</h2>
+              </div>
+            </div>
+            <div class="table-name"><span class="table-dot"></span><code>sample_shop.orders</code></div>
+            <p class="schema-caption">The model receives this sample table schema before drafting a query.</p>
+            <ul class="column-list">
+              <li><code>product_name</code><span>STRING</span></li>
+              <li><code>quantity</code><span>INT64</span></li>
+              <li><code>unit_price</code><span>NUMERIC</span></li>
+              <li><code>order_date</code><span>DATE</span></li>
+            </ul>
+            <p class="schema-footnote">Schema is defined in <code>server.js</code>.</p>
+          </aside>
+        </div>
+
+        <section class="panel result-panel" aria-labelledby="result-title" aria-live="polite" aria-busy="{{ vm.isLoading }}">
+          <div class="panel-heading result-heading">
+            <div>
+              <h2 id="result-title">Your SQL draft</h2>
+            </div>
+            <span class="mode-badge" ng-if="vm.mode">{{ vm.mode === 'vertex' ? 'Gemini · Vertex AI' : 'Demo response' }}</span>
+          </div>
+
+          <div class="empty-state" ng-if="!vm.sql && !vm.error && !vm.isLoading">
+            <p>Your query will appear here.</p>
+            <span>We’ll walk through what it does, step by step.</span>
+          </div>
+
+          <div class="error-state" role="alert" ng-if="vm.error">
+            <strong>We couldn’t draft the query.</strong>
+            <p>{{ vm.error }}</p>
+          </div>
+
+          <div class="draft-content" ng-if="vm.sql">
+            <div class="sql-label"><span class="status-dot"></span> Read-only query draft</div>
+            <pre><code>{{ vm.sql }}</code></pre>
+            <div class="explanation-block" ng-if="vm.explanation">
+              <h3>How to read this</h3>
+              <p>{{ vm.explanation }}</p>
+            </div>
+            <p class="execution-note"><strong>Before using:</strong> Review the SQL. Query Coach does not run queries or access real customer data.</p>
+          </div>
+        </section>
+
+        <footer class="page-footer">
+          <span>Built to learn AngularJS, Node.js, and generative AI.</span>
+          <span>Sample data only <span class="footer-separator">·</span> No query execution</span>
+        </footer>
+      </main>
+    </div>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
